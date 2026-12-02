@@ -2,7 +2,7 @@
 
 Name:           http-nbd-transfer
 Version:        1.9.0
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Set of tools to transfer NBD requests to a HTTP server
 License:        GPLv3
 URL:            https://github.com/xcp-ng/http-nbd-transfer
@@ -40,7 +40,7 @@ $ pytest-3 /usr/share/http-nbd-transfer/tests/
 %autosetup -p1
 
 %build
-make
+%make_build
 PYTHON=%{__python3} %{__python3} ./setup.py build
 
 %check
@@ -48,9 +48,9 @@ echo "warning: Skip tests (because root is required), rely on %{name}-tests at i
 # pytest3 tests
 
 %install
-%make_install PREFIX=%{_prefix} DESTDIR=%{buildroot}
+%make_install PREFIX=%{_prefix}
 PYTHON=%{__python3} %{__python3} ./setup.py install --single-version-externally-managed -O1 --root=%{buildroot} --record=INSTALLED_FILES
-%make_install PREFIX=%{_prefix} DESTDIR=%{buildroot} install-tests
+%make_install PREFIX=%{_prefix} install-tests
 
 %files -f INSTALLED_FILES
 %{_libdir}/nbdkit/plugins/nbdkit-multi-http-plugin.so
@@ -67,6 +67,9 @@ PYTHON=%{__python3} %{__python3} ./setup.py install --single-version-externally-
 %{_datadir}/%{name}/tests/__pycache__/test_requests.cpython-*.pyc
 
 %changelog
+* Thu Dec 03 2026 Philippe Coval <philippe.coval@vates.tech> - 1.9.0-2 - WIP
+- Fix debugsource packaging using macros
+
 * Thu Dec 03 2026 Ronan Abhamon <ronan.abhamon@vates.tech> - 1.9.0-1
 - Drop python 2 support
 - Use HTTP/1.1
