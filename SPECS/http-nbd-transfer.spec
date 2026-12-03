@@ -1,10 +1,15 @@
+%global __python %{__python3}
+
 Name:           http-nbd-transfer
-Version:        1.8.0
-Release:        1%{?dist}
+Version:        1.9.0
+Release:        2%{?dist}
 Summary:        Set of tools to transfer NBD requests to a HTTP server
 License:        GPLv3
 URL:            https://github.com/xcp-ng/http-nbd-transfer
 Source0:        https://github.com/xcp-ng/http-nbd-transfer/archive/v%{version}/%{name}-%{version}.tar.gz
+
+# Origin: https://github.com/xcp-ng/http-nbd-transfer/pull/23
+Patch0: 0001-build-Fix-compilation-flags-override-for-packaging-C.patch
 
 BuildRequires: gcc
 BuildRequires: libcurl-devel
@@ -24,7 +29,11 @@ Set of tools to transfer NBD requests to a HTTP server.
 %package tests
 Summary:        Test suite for http-nbd-transfer
 Requires:       %{name} = %{version}-%{release}
+%if 0%{?xcpng} < 9
 Requires:       python36-pytest
+%else
+Requires:       python3-pytest
+%endif
 Requires:       lsof
 
 %description tests
@@ -38,7 +47,7 @@ $ pytest-3 /usr/share/http-nbd-transfer/tests/
 %autosetup -p1
 
 %build
-make
+%make_build
 PYTHON=%{__python3} %{__python3} ./setup.py build
 
 %check
@@ -46,9 +55,12 @@ echo "warning: Skip tests (because root is required), rely on %{name}-tests at i
 # pytest3 tests
 
 %install
-%make_install PREFIX=%{_prefix} DESTDIR=%{buildroot}
+%make_install PREFIX=%{_prefix}
 PYTHON=%{__python3} %{__python3} ./setup.py install --single-version-externally-managed -O1 --root=%{buildroot} --record=INSTALLED_FILES
-%make_install PREFIX=%{_prefix} DESTDIR=%{buildroot} install-tests
+%make_install PREFIX=%{_prefix} install-tests
+# Files under /usr/share are not byte-compiled automatically by rpm 4.19: do it explicitly
+%py_byte_compile %{__python3} %{buildroot}%{_datadir}/%{name}/tests
+
 
 %files -f INSTALLED_FILES
 %{_libdir}/nbdkit/plugins/nbdkit-multi-http-plugin.so
@@ -56,19 +68,26 @@ PYTHON=%{__python3} %{__python3} ./setup.py install --single-version-externally-
 %files tests
 %{_datadir}/%{name}/pytest.ini
 %{_datadir}/%{name}/tests/__init__.py
-%{_datadir}/%{name}/tests/__init__.pyc
-%{_datadir}/%{name}/tests/__init__.pyo
 %{_datadir}/%{name}/tests/conftest.py
-%{_datadir}/%{name}/tests/conftest.pyc
-%{_datadir}/%{name}/tests/conftest.pyo
 %{_datadir}/%{name}/tests/test_mirroring.py
-%{_datadir}/%{name}/tests/test_mirroring.pyc
-%{_datadir}/%{name}/tests/test_mirroring.pyo
 %{_datadir}/%{name}/tests/test_requests.py
-%{_datadir}/%{name}/tests/test_requests.pyc
-%{_datadir}/%{name}/tests/test_requests.pyo
+%{_datadir}/%{name}/tests/__pycache__/__init__.cpython-*.pyc
+%{_datadir}/%{name}/tests/__pycache__/conftest.cpython-*.pyc
+%{_datadir}/%{name}/tests/__pycache__/test_mirroring.cpython-*.pyc
+%{_datadir}/%{name}/tests/__pycache__/test_requests.cpython-*.pyc
 
 %changelog
+* Thu Dec 03 2026 Philippe Coval <philippe.coval@vates.tech> - 1.9.0-2
+- Adapt for XCP-ng 9, Fix debugsource packaging using macros
+
+* Thu Dec 03 2026 Ronan Abhamon <ronan.abhamon@vates.tech> - 1.9.0-1
+- Drop python 2 support
+- Use HTTP/1.1
+- Use multithreaded server
+- Modernize code (type annotations, rules, ...)
+- Improve commmunication performance
+- Add more checks + fixes in plugin communication
+
 * Thu Oct 29 2026 Philippe Coval <philippe.coval@vates.tech> - 1.8.0-1
 - New release:
   - chore: release 1.8.0

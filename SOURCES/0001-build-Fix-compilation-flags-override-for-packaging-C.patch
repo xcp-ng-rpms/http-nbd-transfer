@@ -1,0 +1,60 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Philippe Coval <philippe.coval@vates.tech>
+Date: Thu, 3 Dec 2026 16:30:03 +0100
+Subject: [PATCH] test: Lookup lsof in PATH for XCP-ng 9
+
+Tests are not working on XCP-ng 9 because lsof changed its location.
+
+Now seems to be aligned to debian using /usr/bin which is expected to
+be in PATH, lookup in /usr/sbin first for XCP-ng 8.3 or any other
+system that does not have /usr/sbin in PATH.
+
+This change has been tested on XCP-ng 9.0
+
+Related-to: XCPNG-4181
+Origin: https://github.com/xcp-ng/http-nbd-transfer/pull/23
+Signed-off-by: Philippe Coval <philippe.coval@vates.tech>
+
+diff --git a/src/http_nbd_transfer/platform.py b/src/http_nbd_transfer/platform.py
+index 671671876550..5af6df914dec 100644
+--- a/src/http_nbd_transfer/platform.py
++++ b/src/http_nbd_transfer/platform.py
+@@ -13,7 +13,9 @@
+ # along with this program.  If not, see <https://www.gnu.org/licenses/>.
+ 
+ from functools import lru_cache
++import os
+ from pathlib import Path
++import shutil
+ 
+ from http_nbd_transfer.typing import Final, Mapping, Tuple
+ 
+@@ -53,13 +55,27 @@ def get_exec_path(default: str, by_os_id: Mapping[str, str]) -> str:
+ 
+     return next((by_os_id[os_id] for os_id in get_os_ids() if os_id in by_os_id), default)
+ 
++def find_exec_path(name: str, *preferred_dirs: str) -> str:
++    """
++    Get the path of the executable `name`: the first one found in
++    `preferred_dirs` (in order), otherwise the one found in `PATH`. `name` is
++    returned as is if the executable can't be found.
++    """
++
++    for directory in preferred_dirs:
++        path = Path(directory) / name
++        if path.is_file() and os.access(path, os.X_OK):
++            return str(path)
++
++    return shutil.which(name) or name
++
+ # ------------------------------------------------------------------------------
+ # Executables.
+ # ------------------------------------------------------------------------------
+ 
+ EXEC_PATH_DMESG: Final = get_exec_path("/usr/bin/dmesg", {})
+ EXEC_PATH_DRBDSETUP: Final = get_exec_path("/usr/sbin/drbdsetup", {})
+-EXEC_PATH_LSOF: Final = get_exec_path("/usr/sbin/lsof", {"debian": "/usr/bin/lsof"})
++EXEC_PATH_LSOF: Final = find_exec_path("lsof", "/usr/sbin")
+ EXEC_PATH_MODPROBE: Final = get_exec_path("/usr/sbin/modprobe", {})
+ EXEC_PATH_NBD_CLIENT: Final = get_exec_path("/usr/sbin/nbd-client", {})
+ EXEC_PATH_NBDKIT: Final = get_exec_path("/usr/sbin/nbdkit", {"debian": "/usr/bin/nbdkit"})
