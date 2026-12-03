@@ -2,7 +2,7 @@
 
 Name:           http-nbd-transfer
 Version:        1.9.0
-Release:        2%{?dist}
+Release:        2~XCPNG4181.1%{?dist}
 Summary:        Set of tools to transfer NBD requests to a HTTP server
 License:        GPLv3
 URL:            https://github.com/xcp-ng/http-nbd-transfer
