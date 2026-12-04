@@ -1,5 +1,7 @@
+%global __python %{__python3}
+
 Name:           http-nbd-transfer
-Version:        1.8.0
+Version:        1.9.0
 Release:        1%{?dist}
 Summary:        Set of tools to transfer NBD requests to a HTTP server
 License:        GPLv3
@@ -56,19 +58,23 @@ PYTHON=%{__python3} %{__python3} ./setup.py install --single-version-externally-
 %files tests
 %{_datadir}/%{name}/pytest.ini
 %{_datadir}/%{name}/tests/__init__.py
-%{_datadir}/%{name}/tests/__init__.pyc
-%{_datadir}/%{name}/tests/__init__.pyo
 %{_datadir}/%{name}/tests/conftest.py
-%{_datadir}/%{name}/tests/conftest.pyc
-%{_datadir}/%{name}/tests/conftest.pyo
 %{_datadir}/%{name}/tests/test_mirroring.py
-%{_datadir}/%{name}/tests/test_mirroring.pyc
-%{_datadir}/%{name}/tests/test_mirroring.pyo
 %{_datadir}/%{name}/tests/test_requests.py
-%{_datadir}/%{name}/tests/test_requests.pyc
-%{_datadir}/%{name}/tests/test_requests.pyo
+%{_datadir}/%{name}/tests/__pycache__/__init__.cpython-*.pyc
+%{_datadir}/%{name}/tests/__pycache__/conftest.cpython-*.pyc
+%{_datadir}/%{name}/tests/__pycache__/test_mirroring.cpython-*.pyc
+%{_datadir}/%{name}/tests/__pycache__/test_requests.cpython-*.pyc
 
 %changelog
+* Thu Dec 03 2026 Ronan Abhamon <ronan.abhamon@vates.tech> - 1.9.0-1
+- Drop python 2 support
+- Use HTTP/1.1
+- Use multithreaded server
+- Modernize code (type annotations, rules, ...)
+- Improve commmunication performance
+- Add more checks + fixes in plugin communication
+
 * Thu Oct 29 2026 Philippe Coval <philippe.coval@vates.tech> - 1.8.0-1
 - New release:
   - chore: release 1.8.0
