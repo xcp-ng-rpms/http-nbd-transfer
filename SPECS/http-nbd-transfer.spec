@@ -2,7 +2,7 @@
 
 Name:           http-nbd-transfer
 Version:        1.9.0
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Set of tools to transfer NBD requests to a HTTP server
 License:        GPLv3
 URL:            https://github.com/xcp-ng/http-nbd-transfer
@@ -26,7 +26,11 @@ Set of tools to transfer NBD requests to a HTTP server.
 %package tests
 Summary:        Test suite for http-nbd-transfer
 Requires:       %{name} = %{version}-%{release}
+%if 0%{?xcpng} < 9
 Requires:       python36-pytest
+%else
+Requires:       python3-pytest
+%endif
 Requires:       lsof
 
 %description tests
@@ -40,7 +44,7 @@ $ pytest-3 /usr/share/http-nbd-transfer/tests/
 %autosetup -p1
 
 %build
-make
+%make_build
 PYTHON=%{__python3} %{__python3} ./setup.py build
 
 %check
@@ -48,9 +52,12 @@ echo "warning: Skip tests (because root is required), rely on %{name}-tests at i
 # pytest3 tests
 
 %install
-%make_install PREFIX=%{_prefix} DESTDIR=%{buildroot}
+%make_install PREFIX=%{_prefix}
 PYTHON=%{__python3} %{__python3} ./setup.py install --single-version-externally-managed -O1 --root=%{buildroot} --record=INSTALLED_FILES
-%make_install PREFIX=%{_prefix} DESTDIR=%{buildroot} install-tests
+%make_install PREFIX=%{_prefix} install-tests
+# Files under /usr/share are not byte-compiled automatically by rpm 4.19: do it explicitly
+%py_byte_compile %{__python3} %{buildroot}%{_datadir}/%{name}/tests
+
 
 %files -f INSTALLED_FILES
 %{_libdir}/nbdkit/plugins/nbdkit-multi-http-plugin.so
@@ -67,6 +74,10 @@ PYTHON=%{__python3} %{__python3} ./setup.py install --single-version-externally-
 %{_datadir}/%{name}/tests/__pycache__/test_requests.cpython-*.pyc
 
 %changelog
+* Thu Dec 03 2026 Philippe Coval <philippe.coval@vates.tech> - 1.9.0-2
+- Adapt deps for XCP-ng 9 and newer rpm
+- Fix debugsource packaging using macros
+
 * Thu Dec 03 2026 Ronan Abhamon <ronan.abhamon@vates.tech> - 1.9.0-1
 - Drop python 2 support
 - Use HTTP/1.1
